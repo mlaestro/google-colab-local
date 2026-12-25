@@ -11,3 +11,7 @@ Use the compute of Google Colab instance with your local development environment
 GOOGLE_AUTH_TOKEN="<insert token here>"
 ```
 
+### Getting Authentication
+```
+
+```
