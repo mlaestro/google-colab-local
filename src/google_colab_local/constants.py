@@ -1,4 +1,4 @@
-GOOGLE_COLAB_API_URL = "https://colaboratory.googleapis.com"
+GOOGLE_COLAB_API_URL = "https://colaboratory.googleapis.com" #legacy
 GOOGLE_COLAB_MCP_URL = "https://colaboratory.googleapis.com/mcp"
 
 API_ROUTE = "v1beta"
