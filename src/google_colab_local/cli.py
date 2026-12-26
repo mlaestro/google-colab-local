@@ -7,6 +7,7 @@ from requests import RequestException
 
 from . import __version__
 from .colab_utils import (
+    create_folder as create_drive_folder,
     create_runtime,
     create_session,
     delete_runtime,
@@ -17,6 +18,7 @@ from .colab_utils import (
     list_runtime_specs,
     list_runtimes,
     list_sessions,
+    upload_file as upload_drive_file,
 )
 
 
@@ -81,6 +83,20 @@ def _cmd_execute_code(args):
         runtime=args.runtime,
         execution_id=args.execution_id,
     )
+
+
+def _cmd_drive_upload_file(args):
+    return upload_drive_file(
+        args.path,
+        parent_id=args.parent_id,
+        title=args.title,
+        content_mime_type=args.mime_type,
+        disable_conversion_to_google_type=args.no_convert,
+    )
+
+
+def _cmd_drive_create_folder(args):
+    return create_drive_folder(args.title, parent_id=args.parent_id)
 
 
 def _print_result(result):
@@ -183,6 +199,29 @@ def build_parser():
     target.add_argument("--runtime", help="Runtime to run in a new session")
     p.add_argument("--execution-id", help="Optional UUID execution ID")
     p.set_defaults(func=_cmd_execute_code)
+
+    p = subparsers.add_parser(
+        "drive-upload-file",
+        help="Upload a local file to Google Drive (optional)",
+    )
+    p.add_argument("path", help="Path to the local file to upload")
+    p.add_argument("--parent-id", help="ID of the parent folder (defaults to My Drive root)")
+    p.add_argument("--title", help="Title in Drive (defaults to the filename)")
+    p.add_argument("--mime-type", help="Content MIME type (auto-detected if omitted)")
+    p.add_argument(
+        "--no-convert",
+        action="store_true",
+        help="Keep the original MIME type instead of converting to a Google type",
+    )
+    p.set_defaults(func=_cmd_drive_upload_file)
+
+    p = subparsers.add_parser(
+        "drive-create-folder",
+        help="Create a folder in Google Drive (optional)",
+    )
+    p.add_argument("title", help="Name of the folder to create")
+    p.add_argument("--parent-id", help="ID of the parent folder (defaults to My Drive root)")
+    p.set_defaults(func=_cmd_drive_create_folder)
 
     return parser
 

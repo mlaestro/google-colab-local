@@ -1,12 +1,12 @@
-# utils/colab_mcp.py
+# utils/mcp.py
 import itertools
 import json
 import logging
 
 import requests
 
-from google_colab_local.constants import GOOGLE_COLAB_MCP_URL
-from .auth import get_token_from_env
+from google_colab_local.constants import GOOGLE_COLAB_MCP_URL, GOOGLE_DRIVE_MCP_URL
+from .auth import get_drive_token_from_env, get_token_from_env
 
 log = logging.getLogger(__name__)
 
@@ -15,8 +15,9 @@ class McpToolError(RuntimeError):
     pass
 
 
-class ColabMCPClient:
-    def __init__(self, token_provider=get_token_from_env):
+class MCPClient:
+    def __init__(self, url: str, token_provider):
+        self._url = url
         self._token_provider = token_provider
         self._ids = itertools.count(1)
 
@@ -33,7 +34,7 @@ class ColabMCPClient:
             "params": {"name": name, "arguments": arguments or {}},
         }
         log.debug("MCP call: %s", name)
-        resp = requests.post(GOOGLE_COLAB_MCP_URL, json=payload, headers=headers, timeout=timeout)
+        resp = requests.post(self._url, json=payload, headers=headers, timeout=timeout)
         resp.raise_for_status()
         body = self._parse_body(resp)
 
@@ -66,3 +67,13 @@ class ColabMCPClient:
                 except json.JSONDecodeError:
                     continue
         raise McpToolError(f"Could not read result of {name}: {list(result)}")
+
+
+class ColabMCPClient(MCPClient):
+    def __init__(self, token_provider=get_token_from_env):
+        super().__init__(GOOGLE_COLAB_MCP_URL, token_provider)
+
+
+class DriveMCPClient(MCPClient):
+    def __init__(self, token_provider=get_drive_token_from_env):
+        super().__init__(GOOGLE_DRIVE_MCP_URL, token_provider)

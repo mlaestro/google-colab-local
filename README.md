@@ -19,7 +19,7 @@ source .venv/bin/activate
 pip install -e .
 ```
 
-## Generating Google Colab token
+## Generating Google Colab MCP token
 1. Go to [OAuth Playground](https://developers.google.com/oauthplayground)
 2. Generate an access token with the Colab scope (`https://www.googleapis.com/auth/colaboratory`)
 3. Copy the token and save it permanently to your bash profile (use `~/.zshrc` if you use zsh). Access tokens expire, so regenerate and update this line when needed:
@@ -115,3 +115,43 @@ print(result["stdout"], result["result"], result["executionError"])
 delete_session(session)
 delete_runtime(runtime_name)
 ```
+
+## Optional: Google Drive (Drive MCP)
+The Google Drive commands are optional and only needed if you want to upload files to or create folders in Google Drive. They use the [Google Drive MCP server](https://developers.google.com/workspace/drive/api/reference/mcp) (`https://drivemcp.googleapis.com/mcp/v1`) and a separate `GOOGLE_DRIVE_TOKEN`, because the Colab token only grants Colab access.
+
+Set up the Drive MCP server first (enable the Drive API and Drive MCP API, and select **Use this client for an AI-powered agent** on your OAuth client) by following [Configure the Drive MCP server](https://developers.google.com/workspace/drive/api/guides/configure-mcp-server). Then generate an access token for that client with a Drive scope (`https://www.googleapis.com/auth/drive.file` for files created by this app, or `https://www.googleapis.com/auth/drive` for full access) and save it permanently to your bash profile:
+
+```bash
+echo 'export GOOGLE_DRIVE_TOKEN="<insert drive token here>"' >> ~/.bashrc
+source ~/.bashrc
+```
+
+### Drive CLI commands
+With the virtual environment activated (`source .venv/bin/activate`):
+
+| Command | Description |
+|---|---|
+| `google-colab-local drive-upload-file <path> [--parent-id ...] [--title ...] [--mime-type ...] [--no-convert]` | Upload a local file as a new Google Drive file |
+| `google-colab-local drive-create-folder <title> [--parent-id ...]` | Create a folder in Google Drive |
+
+By default the file/folder is created in My Drive root, the title is the local filename, and the content MIME type is detected from the filename. Use `--no-convert` to keep the original MIME type instead of converting content (for example `text/plain`) to a Google Workspace format. Both commands print the created file/folder metadata as JSON.
+
+```bash
+google-colab-local drive-create-folder experiments
+google-colab-local drive-upload-file ./script.py --parent-id <folder_id>
+google-colab-local drive-create-folder nested --parent-id <folder_id>
+google-colab-local drive-upload-file ./data.csv --title "Training Data" --no-convert
+```
+
+### Drive Python helpers
+The same functionality is available from `google_colab_local.colab_utils`:
+
+```python
+from google_colab_local.colab_utils import create_folder, upload_file
+
+folder = create_folder("experiments")
+drive_file = upload_file("script.py", parent_id=folder["id"])
+print(drive_file["id"], drive_file.get("viewUrl"))
+```
+
+`upload_file(path, parent_id=None, title=None, content_mime_type=None, disable_conversion_to_google_type=False)` reads the local file and sends it to the Drive MCP `create_file` tool using base64 content. `create_folder(title, parent_id=None)` calls the same tool with the `application/vnd.google-apps.folder` MIME type.
